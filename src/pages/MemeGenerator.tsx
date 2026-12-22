@@ -4,10 +4,7 @@ import { useEffect, useState } from 'react';
 type Asset = { asset_id: string; kind: 'image' | 'clip'; preview_url: string };
 type Position = 'top' | 'middle' | 'bottom';
 
-// Replace this with however the site stores the signed-in user's access token.
-function getAccessToken(): string | null {
-  return null;
-}
+
 
 export default function MemeGeneratorPage() {
   const [kind, setKind] = useState<'image' | 'clip'>('image');
@@ -20,20 +17,16 @@ export default function MemeGeneratorPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const token = getAccessToken();
-    if (!token) { setError('Please sign in to use the meme generator.'); return; }
-    setSelected(null);
-    fetch(`/api/memegen/assets?kind=${kind}`, { headers: { Authorization: `Bearer ${token}` } })
+    fetch(`/api/memegen/assets?kind=${kind}`)
       .then(r => { if (!r.ok) throw new Error(`Could not load assets (${r.status})`); return r.json(); })
       .then(d => setAssets(d.assets))
       .catch(e => setError(e.message));
   }, [kind]);
 
   async function createMeme() {
-    const token = getAccessToken();
-    if (!token || !selected) return;
+    if (!selected) return;
     setError(null); setOutputUrl(null); setStatus('queued');
-    const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const headers = { 'Content-Type': 'application/json' };
 
     const res = await fetch('/api/memegen/memes', {
       method: 'POST', headers,
