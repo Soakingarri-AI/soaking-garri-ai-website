@@ -1,3 +1,4 @@
+import MemeGenerator from './pages/MemeGenerator';
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import './index.css';
@@ -58,6 +59,7 @@ function AppLayout() {
       <main>
         <Routes>
           <Route path="/" element={<Home2 />} />
+          <Route path="/memegenerator" element={<MemeGenerator />} />
           <Route path="/coming-soon" element={<ComingSoon />} />
           <Route path="/about" element={<About />} />
           <Route path="/features" element={<Features />} />
