@@ -59,7 +59,7 @@ function AppLayout() {
       <main>
         <Routes>
           <Route path="/" element={<Home2 />} />
-          <Route path="/memegenerator" element={MemeGenerator />} />
+          <Route path="/memegenerator" element={<MemeGenerator />} />
           <Route path="/coming-soon" element={<ComingSoon />} />
           <Route path="/about" element={<About />} />
           <Route path="/features" element={<Features />} />
