@@ -4,9 +4,11 @@ import { useEffect, useState } from 'react';
 type Asset = { asset_id: string; kind: 'image' | 'clip'; preview_url: string };
 type Position = 'top' | 'middle' | 'bottom';
 
-
+const AUTH_ME_URL = 'https://api.soakingarri.com/api/v1/auth/me';
 
 export default function MemeGeneratorPage() {
+  const [checking, setChecking] = useState(true);
+  const [signedIn, setSignedIn] = useState(false);
   const [kind, setKind] = useState<'image' | 'clip'>('image');
   const [assets, setAssets] = useState<Asset[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -16,12 +18,22 @@ export default function MemeGeneratorPage() {
   const [outputUrl, setOutputUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Check sign-in first. Signed-out visitors never see the tool.
   useEffect(() => {
-    fetch(`/api/memegen/assets?kind=${kind}`)
+    fetch(AUTH_ME_URL, { credentials: 'include' })
+      .then(r => setSignedIn(r.ok))
+      .catch(() => setSignedIn(false))
+      .finally(() => setChecking(false));
+  }, []);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    setSelected(null);
+    fetch(`/api/memegen/assets?kind=${kind}`, { credentials: 'include' })
       .then(r => { if (!r.ok) throw new Error(`Could not load assets (${r.status})`); return r.json(); })
       .then(d => setAssets(d.assets))
       .catch(e => setError(e.message));
-  }, [kind]);
+  }, [kind, signedIn]);
 
   async function createMeme() {
     if (!selected) return;
@@ -29,7 +41,7 @@ export default function MemeGeneratorPage() {
     const headers = { 'Content-Type': 'application/json' };
 
     const res = await fetch('/api/memegen/memes', {
-      method: 'POST', headers,
+      method: 'POST', headers, credentials: 'include',
       body: JSON.stringify({ asset_id: selected, text, position }),
     });
     if (!res.ok) { setError(`Could not create the meme (${res.status}).`); setStatus(''); return; }
@@ -38,12 +50,27 @@ export default function MemeGeneratorPage() {
     // Clips take minutes, so poll for up to about 15 minutes
     for (let i = 0; i < 300; i++) {
       await new Promise(r => setTimeout(r, 3000));
-      const s = await fetch(`/api/memegen/memes/${id}`, { headers }).then(r => r.json());
+      const s = await fetch(`/api/memegen/memes/${id}`, { headers, credentials: 'include' }).then(r => r.json());
       setStatus(s.status);
       if (s.status === 'done') { setOutputUrl(s.output_url); return; }
       if (s.status === 'failed') { setError(s.error); return; }
     }
     setError('This is taking longer than expected. Check back shortly.');
+  }
+
+  if (checking) {
+    return <main style={{ maxWidth: 900, margin: '0 auto', padding: '120px 16px 16px' }}>Loading…</main>;
+  }
+
+  if (!signedIn) {
+    return (
+      <main style={{ maxWidth: 900, margin: '0 auto', padding: '120px 16px 16px', textAlign: 'center' }}>
+        <h1>Sign in to use MemeGenerator</h1>
+        <a href="/signup" style={{ display: 'inline-block', marginTop: 16, padding: '10px 20px', background: '#F59E0B', color: '#000', borderRadius: 6, textDecoration: 'none' }}>
+          Sign in
+        </a>
+      </main>
+    );
   }
 
   return (
