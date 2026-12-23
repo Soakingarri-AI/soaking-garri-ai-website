@@ -47,7 +47,7 @@ export default function MemeGeneratorPage() {
   }
 
   return (
-    <main style={{ maxWidth: 900, margin: '0 auto', padding: 16 }}>
+    <main style={{ maxWidth: 900, margin: '0 auto', padding: '120px 16px 16px' }}>
       <h1>Meme Generator</h1>
       {error && <p style={{ color: 'crimson' }}>{error}</p>}
 
